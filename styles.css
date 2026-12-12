@@ -69,6 +69,10 @@ th { color: var(--svag); font-weight: 600; font-size: 13px; }
 .input:focus-within { border-color: var(--prim); }
 .input input { flex: 1; border: 0; background: none; font-size: 22px; padding: 14px 0; color: var(--tekst); outline: none; min-width: 0; }
 .input span { color: var(--svag); font-size: 18px; }
+.pm { flex: none; width: 44px; height: 44px; margin-right: 10px; border-radius: 12px; border: 1px solid var(--linje);
+  background: var(--bg); font-size: 22px; font-weight: 700; color: var(--svag); }
+.pm:active { background: var(--prim-lys); }
+.input input:disabled + span, .input input:disabled { opacity: .8; }
 textarea, .form input { width: 100%; background: var(--kort); color: var(--tekst); border: 2px solid var(--linje); border-radius: 12px; padding: 12px; font: inherit; outline: none; }
 textarea:focus, .form input:focus { border-color: var(--prim); }
 .valg { display: flex; flex-direction: column; gap: 10px; }

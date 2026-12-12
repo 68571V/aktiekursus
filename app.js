@@ -39,6 +39,22 @@ function retNum(q, svar) {
 }
 const fmt = v => v.toLocaleString("da-DK");
 
+// Sætter tusindtalspunktum, mens man skriver: 40000 → 40.000, 12,5 forbliver 12,5
+function formaterTal(el, e) {
+  let v = el.value, c = el.selectionStart ?? v.length;
+  if (e && e.data === ".") v = v.slice(0, c - 1) + "," + v.slice(c); // et indtastet punktum er et decimalkomma
+  const foerCaret = v.slice(0, c).replace(/[^\d,\-−]/g, "").length;
+  const neg = /^\s*[-−]/.test(v);
+  const [hel = "", ...dec] = v.replace(/[^\d,]/g, "").split(",");
+  const gruppe = hel.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const ny = (neg ? "-" : "") + gruppe + (dec.length ? "," + dec.join("") : "");
+  el.value = ny;
+  let n = 0, p = 0;
+  while (p < ny.length && n < foerCaret) { if (/[\d,-]/.test(ny[p])) n++; p++; }
+  try { el.setSelectionRange(p, p); } catch (_) {}
+}
+function talFelt(el) { el.addEventListener("input", e => formaterTal(el, e)); if (el.value) formaterTal(el); }
+
 // ---------- Hjælpere ----------
 const lekById = id => KURSUS.find(l => l.id === id);
 const erLaast = i => i > 0 && !data.done[KURSUS[i - 1].id];
@@ -166,7 +182,7 @@ function skSpm(s) {
   const fasetekst = s.rep ? "🔁 Repetition fra lektion " + q.kilde : s.tjek ? "✅ Tjek" : s.hint ? "🤝 Vi gør det sammen" : forloeb[pos].fase === "Stop og tjek" ? "⏸️ Stop og tjek" : "✍️ Du gør det selv";
   const gemt = data.tekst[s.nøgle] || "";
   let felt;
-  if (q.type === "num") felt = `<div class="input"><input id="svar" inputmode="decimal" autocomplete="off" placeholder="Dit svar">${q.enhed ? `<span>${esc(q.enhed)}</span>` : ""}</div>`;
+  if (q.type === "num") felt = `<div class="input"><button class="pm" id="pm" type="button" aria-label="Skift fortegn (plus/minus)">±</button><input id="svar" inputmode="decimal" autocomplete="off" placeholder="Dit svar">${q.enhed ? `<span>${esc(q.enhed)}</span>` : ""}</div>`;
   else if (q.type === "mc") felt = `<div class="valg">${q.valg.map((v, i) => `<button class="vbtn" data-i="${i}">${esc(v)}</button>`).join("")}</div>`;
   else felt = `<textarea id="svar" rows="${q.felt === "lang" ? 7 : 3}" placeholder="Skriv her…">${esc(gemt)}</textarea>`;
   const b = ramme(`<p class="label">${fasetekst}</p><h2 class="spm">${esc(q.q)}</h2>${felt}
@@ -180,7 +196,15 @@ function skSpm(s) {
     v.classList.add("valgt"); valgt = +v.dataset.i; b.disabled = false;
   });
   const inp = document.getElementById("svar");
-  if (inp && q.type === "num") { inp.focus(); inp.onkeydown = e => { if (e.key === "Enter") b.click(); }; }
+  if (inp && q.type === "num") {
+    talFelt(inp); inp.focus();
+    inp.onkeydown = e => { if (e.key === "Enter") b.click(); };
+    document.getElementById("pm").onclick = () => {
+      if (inp.disabled) return;
+      inp.value = inp.value.startsWith("-") ? inp.value.slice(1) : "-" + inp.value;
+      formaterTal(inp); inp.focus();
+    };
+  }
 
   let besvaret = false;
   b.onclick = () => {
@@ -233,7 +257,7 @@ function skBeregner() {
       <p>Buffer: <b>${fmt(buf)} kr.</b></p><p>Kan investeres nu: <b>${fmt(kan)} kr.</b></p>
       <p>${kan >= 0 ? "Du har plads til at investere – hvis pengene kan stå i mindst 5 år." : "Byg bufferen op (og betal dyr gæld af), før du investerer."}</p></div>` : "";
   };
-  $app.querySelectorAll(".form input").forEach(i => i.oninput = opd); opd();
+  $app.querySelectorAll(".form input").forEach(i => { talFelt(i); i.addEventListener("input", opd); }); opd();
   b.onclick = () => { ["u", "m", "g", "o", "mdr"].forEach(id => d[id] = document.getElementById(id).value); gem(); naeste(); };
 }
 
