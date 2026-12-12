@@ -187,7 +187,11 @@ function visFortsaetValg(i, f) {
 }
 
 // ---------- Forsiden ----------
+const APP_VERSION = "8";
+let paaForside = true;
 function visForside() {
+  paaForside = true;
+  document.querySelector(".lomme")?.remove();
   const igang = hentForloeb();
   const antalDone = KURSUS.filter(l => data.done[l.id]).length;
   const pct = Math.round(antalDone / KURSUS.length * 100);
@@ -215,7 +219,7 @@ function visForside() {
       <button class="sek" id="eksport">📤 Send mine svar til Claude</button>
       <button class="sek" id="ordliste">📖 Ordliste og metode</button>
     </div>
-    <p class="fod">Undervisning – ikke investeringsrådgivning. Skattetal: 2026. Dine svar gemmes kun på denne enhed.</p>
+    <p class="fod">Undervisning – ikke investeringsrådgivning. Skattetal: 2026. Dine svar gemmes kun på denne enhed.<br>Version ${APP_VERSION}</p>
   </main>`;
   $app.querySelectorAll(".lek").forEach(b => b.onclick = () => {
     const i = +b.dataset.i;
@@ -263,11 +267,14 @@ function ramme(indhold, knapTekst = "Videre", knapAktiv = true) {
   <header class="lekTop">
     <button class="luk" id="luk" aria-label="Luk">✕</button>
     <div class="fremdrift"><div style="width:${pct}%"></div></div>
+    <button class="topLomme" id="topLomme" aria-label="Lommeregner">🧮</button>
   </header>
   <div class="faser">${faserHer.map(f => `<span class="${f === s.fase ? "aktiv" : ""}">${f}</span>`).join("")}</div>
   <main class="skaerm">${indhold}</main>
   <footer class="bund"><button class="prim" id="videre" ${knapAktiv ? "" : "disabled"}>${knapTekst}</button></footer>`;
   document.getElementById("luk").onclick = visForside; // svar gemmes løbende
+  document.getElementById("topLomme").onclick = () => aabnLommeregner(document.querySelector(".input input:not([disabled])"));
+  paaForside = false;
   const aktiv = $app.querySelector(".faser .aktiv");
   if (aktiv) aktiv.parentNode.scrollLeft = aktiv.offsetLeft - 16;
   window.scrollTo(0, 0);
@@ -470,4 +477,18 @@ function visOrdliste() {
 
 // ---------- Start ----------
 visForside();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  const harGammel = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => {
+    r.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") r.update().catch(() => {}); });
+  }).catch(() => {});
+  // Ny version installeret: genindlæs, når man står på forsiden (midt i en lektion huskes stedet alligevel)
+  let genindlaest = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!harGammel || genindlaest) return;
+    const genindlaes = () => { genindlaest = true; location.reload(); };
+    if (paaForside) genindlaes();
+    else { const t = setInterval(() => { if (paaForside) { clearInterval(t); genindlaes(); } }, 1000); }
+  });
+}

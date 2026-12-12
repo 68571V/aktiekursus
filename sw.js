@@ -1,5 +1,5 @@
 // Offline-understøttelse. Hæv VERSION, når filerne ændres.
-const VERSION = "aktiekursus-v7";
+const VERSION = "aktiekursus-v8";
 const FILER = ["./", "index.html", "styles.css", "indhold.js", "app.js", "manifest.webmanifest",
   "ikoner/ikon-192.png", "ikoner/ikon-512.png", "ikoner/apple-touch-icon.png"];
 
@@ -13,7 +13,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: "no-cache" }).then(r => {
       const kopi = r.clone();
       caches.open(VERSION).then(c => c.put(e.request, kopi));
       return r;
