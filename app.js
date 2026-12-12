@@ -53,6 +53,93 @@ function formaterTal(el, e) {
   while (p < ny.length && n < foerCaret) { if (/[\d,-]/.test(ny[p])) n++; p++; }
   try { el.setSelectionRange(p, p); } catch (_) {}
 }
+// ---------- Indbygget lommeregner ----------
+// Regner sikkert uden eval: + − × ÷ ^ %, parenteser, decimalkomma.
+function regn(udtryk) {
+  const t = udtryk.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/,/g, ".").replace(/\s/g, "");
+  let i = 0;
+  const kig = () => t[i];
+  function tal() {
+    const m = /^\d*\.?\d+|^\d+\.?/.exec(t.slice(i));
+    if (!m) throw 0;
+    i += m[0].length; return parseFloat(m[0]);
+  }
+  function primaer() {
+    if (kig() === "(") { i++; const v = sum(); if (kig() === ")") i++; return v; }
+    return tal();
+  }
+  function postfix() { let v = primaer(); while (kig() === "%") { i++; v /= 100; } return v; }
+  function unaer() { if (kig() === "-") { i++; return -unaer(); } if (kig() === "+") { i++; return unaer(); } return postfix(); }
+  function potens() { const v = unaer(); if (kig() === "^") { i++; return Math.pow(v, potens()); } return v; }
+  function produkt() {
+    let v = potens();
+    while (kig() === "*" || kig() === "/" || kig() === "(") {
+      if (kig() === "(") { v *= potens(); continue; }          // 2(3+4) = 2 × 7
+      const op = t[i++], h = potens(); v = op === "*" ? v * h : v / h;
+    }
+    return v;
+  }
+  function sum() { let v = produkt(); while (kig() === "+" || kig() === "-") { const op = t[i++], h = produkt(); v = op === "+" ? v + h : v - h; } return v; }
+  if (!t) return null;
+  const v = sum();
+  if (i < t.length || !isFinite(v)) throw 0;
+  return parseFloat(v.toPrecision(12));
+}
+const visTal = v => v.toLocaleString("da-DK", { maximumFractionDigits: 4 });
+// Viser tal i udtrykket med tusindtalspunktum: 75000-40000 → 75.000 − 40.000
+const visUdtryk = u => u.replace(/\d+(?:,\d*)?/g, n => { const [h, d] = n.split(","); return h.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (d !== undefined ? "," + d : ""); })
+  .replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−");
+
+let lommeUdtryk = "";
+function aabnLommeregner(input) {
+  document.querySelector(".lomme")?.remove();
+  if (input) input.blur();
+  const ark = document.createElement("div");
+  ark.className = "lomme";
+  const taster = ["C", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "(", "0", ",", ")", "^", "="];
+  ark.innerHTML = `<div class="lommeBg"></div><div class="lommeArk" role="dialog" aria-label="Lommeregner">
+    <div class="lommeTop"><b>🧮 Lommeregner</b><button class="lommeLuk" aria-label="Luk lommeregner">✕</button></div>
+    <div class="lommeDisplay"><div class="lommeU" aria-live="polite"></div><div class="lommeR"></div></div>
+    <div class="lommeTaster">${taster.map(k => `<button class="tast ${/[÷×−+^%]/.test(k) ? "op" : ""} ${k === "=" ? "lig" : ""} ${k === "C" || k === "⌫" ? "fn" : ""}" data-k="${k}">${k}</button>`).join("")}
+      ${input ? `<button class="tast brug">Brug svar ↓</button>` : ""}</div>
+    <p class="lommeTip">Tip: renters rente skrives fx 50000 × 1,065 ^ 20</p></div>`;
+  document.body.appendChild(ark);
+  const $u = ark.querySelector(".lommeU"), $r = ark.querySelector(".lommeR");
+  let sidste = null;
+  const opdater = (lig) => {
+    $u.textContent = visUdtryk(lommeUdtryk) || "0";
+    let v = null, fejl = false;
+    try { v = regn(lommeUdtryk); } catch (_) { fejl = true; }
+    if (v !== null && !fejl) sidste = v;
+    $r.textContent = fejl ? (lig ? "Ugyldigt regnestykke" : "") : v === null ? "" : "= " + visTal(v);
+    $r.classList.toggle("fejl", fejl && !!lig);
+  };
+  const luk = () => ark.remove();
+  ark.querySelector(".lommeBg").onclick = luk;
+  ark.querySelector(".lommeLuk").onclick = luk;
+  ark.querySelectorAll(".tast[data-k]").forEach(b => b.onclick = () => {
+    const k = b.dataset.k, map = { "÷": "/", "×": "*", "−": "-" };
+    if (k === "C") lommeUdtryk = "";
+    else if (k === "⌫") lommeUdtryk = lommeUdtryk.slice(0, -1);
+    else if (k === "=") {
+      let v; try { v = regn(lommeUdtryk); } catch (_) { return opdater(true); }
+      if (v !== null) lommeUdtryk = String(v).replace(".", ",");
+    }
+    else lommeUdtryk += map[k] || k;
+    opdater(k === "=");
+    if (navigator.vibrate) navigator.vibrate(8);
+  });
+  const brug = ark.querySelector(".brug");
+  if (brug) brug.onclick = () => {
+    let v; try { v = regn(lommeUdtryk); } catch (_) { return opdater(true); }
+    if (v === null) return;
+    input.value = String(Math.round(v * 100) / 100).replace(".", ",");
+    formaterTal(input);
+    luk();
+  };
+  opdater(false);
+}
+
 function talFelt(el) { el.addEventListener("input", e => formaterTal(el, e)); if (el.value) formaterTal(el); }
 
 // ---------- Hjælpere ----------
@@ -189,6 +276,7 @@ function ramme(indhold, knapTekst = "Videre", knapAktiv = true) {
 function naeste() { pos++; visSkaerm(); }
 
 function visSkaerm() {
+  document.querySelector(".lomme")?.remove();
   const s = forloeb[pos];
   if (s.type === "resultat") sletForloeb(); else gemForloeb();
   ({ maal: skMaal, vis: skVis, spm: skSpm, tjekstart: skTjekStart, beregner: skBeregner, plan: skPlan, resultat: skResultat })[s.type](s);
@@ -228,7 +316,9 @@ function skSpm(s) {
   else if (q.type === "mc") felt = `<div class="valg">${q.valg.map((v, i) => `<button class="vbtn" data-i="${i}">${esc(v)}</button>`).join("")}</div>`;
   else felt = `<textarea id="svar" rows="${q.felt === "lang" ? 7 : 3}" placeholder="Skriv her…">${esc(gemt)}</textarea>`;
   const b = ramme(`<p class="label">${fasetekst}</p><h2 class="spm">${esc(q.q)}</h2>${felt}
-    ${s.hint && q.hint ? `<button class="hintknap" id="hint">💡 Vis hint</button><div id="hinttekst" class="hint" hidden>${esc(q.hint)}</div>` : ""}
+    <div class="hjaelp">${q.type === "num" ? `<button class="hintknap lommeknap" id="lomme">🧮 Lommeregner</button>` : ""}
+    ${s.hint && q.hint ? `<button class="hintknap" id="hint">💡 Vis hint</button>` : ""}</div>
+    ${s.hint && q.hint ? `<div id="hinttekst" class="hint" hidden>${esc(q.hint)}</div>` : ""}
     <div id="fb"></div>`, q.type === "open" ? "Gem og videre" : "Tjek svar", q.type !== "mc");
   const h = document.getElementById("hint");
   if (h) h.onclick = () => { document.getElementById("hinttekst").hidden = false; h.remove(); };
@@ -240,6 +330,8 @@ function skSpm(s) {
   const inp = document.getElementById("svar");
   if (inp && q.type === "num") {
     talFelt(inp); inp.focus();
+    lommeUdtryk = "";   // ny opgave = tom lommeregner
+    document.getElementById("lomme").onclick = () => { if (!inp.disabled) aabnLommeregner(inp); };
     inp.onkeydown = e => { if (e.key === "Enter") b.click(); };
     document.getElementById("pm").onclick = () => {
       if (inp.disabled) return;
