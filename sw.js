@@ -1,5 +1,5 @@
 // Offline-understøttelse. Hæv VERSION, når filerne ændres.
-const VERSION = "aktiekursus-v5";
+const VERSION = "aktiekursus-v6";
 const FILER = ["./", "index.html", "styles.css", "indhold.js", "app.js", "manifest.webmanifest",
   "ikoner/ikon-192.png", "ikoner/ikon-512.png", "ikoner/apple-touch-icon.png"];
 

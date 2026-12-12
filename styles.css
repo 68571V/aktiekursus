@@ -39,6 +39,12 @@ th { color: var(--svag); font-weight: 600; font-size: 13px; }
 .lek small { color: var(--svag); font-size: 13px; }
 .lek .pil { color: var(--svag); font-size: 24px; }
 .lek.done .ikon { background: var(--ok-bg); }
+.fortsaet { display: flex; align-items: center; gap: 14px; padding: 14px 16px; width: 100%; text-align: left;
+  background: var(--prim); color: var(--prim-t); border: 0; border-radius: var(--r); }
+.fortsaet .ikon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: rgba(255,255,255,.18); font-size: 18px; flex: none; }
+.fortsaet .tekst { flex: 1; display: flex; flex-direction: column; }
+.fortsaet small { opacity: .85; font-size: 13px; }
+.fortsaet .pil { font-size: 24px; }
 .lek.laast { opacity: .5; }
 .ekstra { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .fod { color: var(--svag); font-size: 12px; text-align: center; margin-top: 12px; }

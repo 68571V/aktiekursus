@@ -68,8 +68,40 @@ function alleTjekSpm(foer) {
 }
 function bland(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
+// ---------- Husk hvor man er midt i en lektion ----------
+const FORLOEB_NOEGLE = "aktiekursus-forloeb";
+function gemForloeb() {
+  try { localStorage.setItem(FORLOEB_NOEGLE, JSON.stringify({ id: lek.id, forloeb, pos, tjekRes, tid: Date.now() })); } catch (e) {}
+}
+function hentForloeb() {
+  try {
+    const f = JSON.parse(localStorage.getItem(FORLOEB_NOEGLE));
+    if (f && lekById(f.id) && Array.isArray(f.forloeb) && f.pos > 0 && f.pos < f.forloeb.length - 1
+        && f.forloeb.every(s => s && typeof s.type === "string")) return f;
+  } catch (e) {}
+  return null;
+}
+function sletForloeb() { try { localStorage.removeItem(FORLOEB_NOEGLE); } catch (e) {} }
+function fortsaet(f) {
+  lek = lekById(f.id); forloeb = f.forloeb; pos = f.pos;
+  tjekRes = f.tjekRes || { rigtige: 0, i_alt: 0 };
+  visSkaerm();
+}
+function visFortsaetValg(i, f) {
+  const l = KURSUS[i];
+  $app.innerHTML = `<header class="lekTop"><button class="luk" id="luk" aria-label="Tilbage">‹</button><b>Lektion ${l.id}</b></header>
+    <main class="skaerm"><h2>${l.ikon} ${esc(l.titel)}</h2>
+    <div class="kort"><p>Du er midt i denne lektion: <b>trin ${f.pos + 1} af ${f.forloeb.length}</b> (${esc(f.forloeb[f.pos].fase)}).</p></div>
+    <button class="prim" id="fort">▶ Fortsæt hvor du slap</button>
+    <p></p><button class="sek" id="forfra">↺ Start forfra</button></main>`;
+  document.getElementById("luk").onclick = visForside;
+  document.getElementById("fort").onclick = () => fortsaet(f);
+  document.getElementById("forfra").onclick = () => { sletForloeb(); startLektion(i); };
+}
+
 // ---------- Forsiden ----------
 function visForside() {
+  const igang = hentForloeb();
   const antalDone = KURSUS.filter(l => data.done[l.id]).length;
   const pct = Math.round(antalDone / KURSUS.length * 100);
   $app.innerHTML = `
@@ -80,6 +112,11 @@ function visForside() {
     <p class="sub">${antalDone} af ${KURSUS.length} lektioner bestået</p>
   </header>
   <main class="liste">
+    ${igang ? `<button class="fortsaet" id="fortsaet">
+      <span class="ikon">▶</span>
+      <span class="tekst"><b>Fortsæt lektion ${igang.id} · ${esc(lekById(igang.id).titel)}</b>
+      <small>Trin ${igang.pos + 1} af ${igang.forloeb.length} · ${esc(igang.forloeb[igang.pos].fase)}</small></span>
+      <span class="pil">›</span></button>` : ""}
     ${KURSUS.map((l, i) => {
       const laast = erLaast(i), d = data.done[l.id];
       return `<button class="lek ${laast ? "laast" : ""} ${d ? "done" : ""}" data-i="${i}" ${laast ? "disabled" : ""}>
@@ -93,7 +130,11 @@ function visForside() {
     </div>
     <p class="fod">Undervisning – ikke investeringsrådgivning. Skattetal: 2026. Dine svar gemmes kun på denne enhed.</p>
   </main>`;
-  $app.querySelectorAll(".lek").forEach(b => b.onclick = () => startLektion(+b.dataset.i));
+  $app.querySelectorAll(".lek").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    if (igang && igang.id === KURSUS[i].id) visFortsaetValg(i, igang); else startLektion(i);
+  });
+  if (igang) document.getElementById("fortsaet").onclick = () => fortsaet(igang);
   document.getElementById("eksport").onclick = eksporter;
   document.getElementById("ordliste").onclick = visOrdliste;
   window.scrollTo(0, 0);
@@ -149,6 +190,7 @@ function naeste() { pos++; visSkaerm(); }
 
 function visSkaerm() {
   const s = forloeb[pos];
+  if (s.type === "resultat") sletForloeb(); else gemForloeb();
   ({ maal: skMaal, vis: skVis, spm: skSpm, tjekstart: skTjekStart, beregner: skBeregner, plan: skPlan, resultat: skResultat })[s.type](s);
 }
 
@@ -329,7 +371,7 @@ function visOrdliste() {
   document.getElementById("luk").onclick = visForside;
   const n = document.getElementById("nulstil");
   n.onclick = () => {
-    if (n.dataset.sikker) { try { localStorage.removeItem(NOEGLE); } catch (e) {} data = { done: {}, svar: {}, tekst: {}, beregner: {} }; visForside(); }
+    if (n.dataset.sikker) { try { localStorage.removeItem(NOEGLE); } catch (e) {} sletForloeb(); data = { done: {}, svar: {}, tekst: {}, beregner: {} }; visForside(); }
     else { n.dataset.sikker = "1"; n.textContent = "Tryk igen for at slette alle svar og fremdrift"; n.style.color = "var(--nej)"; }
   };
 }
