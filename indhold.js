@@ -26,7 +26,7 @@ const KURSUS = [
   ],
   sammen: [
     { type: "num", q: "Jonas har udgifter på 10.000 kr./md. og vil have 4 måneders buffer. Hvor stor er bufferen?", svar: 40000, enhed: "kr.", hint: "Antal måneder × udgifter pr. måned.", forkl: "4 × 10.000 = 40.000 kr." },
-    { type: "num", q: "Jonas har 75.000 kr. og kun boliglån til 4 %. Hvor meget kan han investere?", svar: 35000, enhed: "kr.", hint: "Opsparing minus buffer. Boliglån til lav rente skal normalt ikke betales ekstra af.", forkl: "75.000 − 40.000 = 35.000 kr." }
+    { type: "num", q: "Jonas har faste udgifter på 10.000 kr./md. (ydelsen på hans boliglån er regnet med) og vil have 4 måneders buffer. Han har 75.000 kr. på kontoen. Hans eneste gæld er boliglånet til 4 % rente. Hvor meget kan han investere?", svar: 35000, enhed: "kr.", hint: "Først bufferen: 4 × 10.000. Træk den fra opsparingen. Boliglån til lav rente skal normalt ikke betales ekstra af først.", forkl: "Buffer: 4 × 10.000 = 40.000 kr. Til investering: 75.000 − 40.000 = 35.000 kr. Boliglånet til 4 % er billig gæld, og ydelsen er allerede med i de faste udgifter." }
   ],
   selv: [
     { type: "num", q: "Lise har udgifter på 15.000 kr./md., vil have 3 måneders buffer og har 70.000 kr. Ingen gæld. Hvor meget kan hun investere?", svar: 25000, enhed: "kr.", forkl: "Buffer 45.000. 70.000 − 45.000 = 25.000 kr." },
@@ -63,7 +63,7 @@ const KURSUS = [
   ],
   selv: [
     { type: "num", q: "Solpanel A/S: Du køber 250 aktier til 40 kr. Hvad betaler du?", svar: 10000, enhed: "kr.", forkl: "10.000 kr." },
-    { type: "num", q: "Et år senere er kursen 36 kr., og der er udbetalt 1 kr. i udbytte pr. aktie. Hvad er dit samlede resultat? (brug minus ved tab)", svar: -750, enhed: "kr.", forkl: "Kurs: 250 × (36 − 40) = −1.000. Udbytte: +250. I alt −750 kr." }
+    { type: "num", q: "Du har 250 Solpanel-aktier købt til 40 kr. Et år senere er kursen 36 kr., og der er udbetalt 1 kr. i udbytte pr. aktie. Hvad er dit samlede resultat? (brug ± ved tab)", svar: -750, enhed: "kr.", forkl: "Kurs: 250 × (36 − 40) = −1.000. Udbytte: +250. I alt −750 kr." }
   ],
   tjek: [
     { type: "mc", q: "Hvad ejer du, når du ejer en aktie?", valg: ["Et lån til selskabet", "En lille ejerandel af selskabet", "Et produkt fra selskabet"], ret: 1, forkl: "En ejerandel." },
